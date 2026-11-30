@@ -7,5 +7,20 @@
   "previous_cnn": 0.7878479983743141,
   "previous_unet": 0.7776991349350642,
   "unet_plain_validation_balanced_accuracy": 0.7798116134111255,
-  "unet_flip_average_width_24_validation_balanced_accuracy": 0.78582116775
+  "unet_flip_average_width_24_validation_balanced_accuracy": 0.78582116775,
+  "threshold_calibration": {
+    "validation_balanced_accuracy_at_default_threshold": 0.7892,
+    "validation_balanced_accuracy_at_selected_threshold": 0.7958856601181707,
+    "thresholds": [
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65
+    ],
+    "selected_threshold": 0.35,
+    "flip_average": true
+  }
 }

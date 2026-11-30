@@ -12,14 +12,14 @@ from sklearn.metrics import balanced_accuracy_score, confusion_matrix
 from sklearn.model_selection import train_test_split
 
 
-def predict_masks(model, images, use_flips=False):
+def predict_scores(model, images, use_flips=False):
     scores = model.predict(images, verbose=0)
     if use_flips:
         for axes in ((1,), (2,), (1, 2)):
             flipped = np.flip(images, axis=axes).copy()
             scores += np.flip(model.predict(flipped, verbose=0), axis=axes)
         scores /= 4
-    return scores > 0.5
+    return scores
 
 def paired_batches(images, masks, batch_size, seed):
     rng = np.random.default_rng(seed)
@@ -97,6 +97,8 @@ def main():
     parser.add_argument("--width", type=int, default=32)
     parser.add_argument("--compare-flips", action="store_true",
                         help="Select plain or flip-averaged inference by validation balanced accuracy.")
+    parser.add_argument("--calibrate-threshold", action="store_true",
+                        help="Select the mask threshold by validation balanced accuracy.")
     args = parser.parse_args()
     if min(args.epochs, args.batch_size, args.width) < 1:
         parser.error("epochs, batch size and width must be positive")
@@ -133,15 +135,17 @@ def main():
                         callbacks=[early_stop], shuffle=False, verbose=2)
 
     # Avaliação e cálculo da Balanced Accuracy e Confusion Matrix
-    Y_val_pred = predict_masks(model, X_val)
-    use_flips = False
-    if args.compare_flips:
-        with_flips = predict_masks(model, X_val, use_flips=True)
-        plain_score = balanced_accuracy_score(Y_val.ravel(), Y_val_pred.ravel())
-        flip_score = balanced_accuracy_score(Y_val.ravel(), with_flips.ravel())
-        print(f"Validation comparison: plain={plain_score:.6f}, flip ensemble={flip_score:.6f}")
-        if flip_score > plain_score:
-            Y_val_pred, use_flips = with_flips, True
+    thresholds = (0.5, 0.35, 0.40, 0.45, 0.55, 0.60, 0.65) if args.calibrate_threshold else (0.5,)
+    best_score = -1.0
+    for flips in range(1 + args.compare_flips):
+        scores = predict_scores(model, X_val, use_flips=bool(flips))
+        for candidate in thresholds:
+            masks = scores > candidate
+            score = balanced_accuracy_score(Y_val.ravel(), masks.ravel())
+            print(f"Validation: flips={bool(flips)}, threshold={candidate:.2f}, balanced accuracy={score:.6f}")
+            if score > best_score:
+                best_score, threshold, use_flips, Y_val_pred = score, candidate, bool(flips), masks
+    print(f"Selected inference: flips={use_flips}, threshold={threshold:.2f}")
 
     # Balanced Accuracy
     balanced_acc_val = balanced_accuracy_score(Y_val.flatten(), Y_val_pred.flatten())
@@ -153,7 +157,7 @@ def main():
     print(conf_matrix)
 
     # Previsão no conjunto de teste
-    Y_test_pred = predict_masks(model, X_test, use_flips=use_flips).astype(int)
+    Y_test_pred = (predict_scores(model, X_test, use_flips=use_flips) > threshold).astype(int)
 
     # Salvar o vetor de previsões em um arquivo .npy
     np.save(args.output / "segmentation_predictions.npy", Y_test_pred)

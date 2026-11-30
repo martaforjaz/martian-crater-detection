@@ -6,7 +6,7 @@ from tensorflow.keras import ops
 import numpy as np
 from tensorflow.keras.layers import Input, Conv2D, MaxPooling2D, Conv2DTranspose, Concatenate, Dropout, BatchNormalization
 from tensorflow.keras.models import Model
-from tensorflow.keras.callbacks import EarlyStopping
+from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
 from tensorflow.keras.metrics import BinaryIoU
 from sklearn.metrics import balanced_accuracy_score, confusion_matrix, roc_curve
 from sklearn.model_selection import train_test_split
@@ -21,7 +21,7 @@ def predict_scores(model, images, use_flips=False):
         scores /= 4
     return scores
 
-def paired_batches(images, masks, batch_size, seed):
+def paired_batches(images, masks, batch_size, seed, photometric=False):
     rng = np.random.default_rng(seed)
     positive = (masks > 0).mean(axis=(1, 2, 3)) >= 0.05
     weights = np.where(positive, 2.0, 1.0)
@@ -35,6 +35,11 @@ def paired_batches(images, masks, batch_size, seed):
         y[horizontal] = y[horizontal, :, ::-1, :]
         x[vertical] = x[vertical, ::-1, :, :]
         y[vertical] = y[vertical, ::-1, :, :]
+        if photometric:
+            shape = (batch_size, 1, 1, 1)
+            contrast = rng.uniform(0.85, 1.15, size=shape).astype(x.dtype)
+            brightness = rng.uniform(-0.06, 0.06, size=shape).astype(x.dtype)
+            x = np.clip((x - 0.5) * contrast + 0.5 + brightness, 0, 1)
         yield x, y
 
 
@@ -99,6 +104,10 @@ def main():
                         help="Select plain or flip-averaged inference by validation balanced accuracy.")
     parser.add_argument("--calibrate-threshold", action="store_true",
                         help="Select the mask threshold by validation balanced accuracy.")
+    parser.add_argument("--adaptive-training", action="store_true",
+                        help="Reduce the learning rate and select weights using crater-pixel IoU.")
+    parser.add_argument("--photometric-augmentation", action="store_true",
+                        help="Vary patch contrast and brightness during training only.")
     args = parser.parse_args()
     if min(args.epochs, args.batch_size, args.width) < 1:
         parser.error("epochs, batch size and width must be positive")
@@ -119,20 +128,26 @@ def main():
 
     # Compilar o modelo
     model = unet_model(width=args.width)
+    classes = [1] if args.adaptive_training else [0, 1]
     model.compile(optimizer='adam', loss=binary_crossentropy_dice,
-                  metrics=[BinaryIoU(target_class_ids=[0, 1], threshold=0.5, name='pixel_iou')])
-
-    # Early Stopping
-    early_stop = EarlyStopping(monitor='val_pixel_iou', mode='max', patience=8,
-                               restore_best_weights=True, start_from_epoch=5)
+                  metrics=[BinaryIoU(target_class_ids=classes, threshold=0.5, name='pixel_iou')])
+    callbacks = [
+        EarlyStopping(monitor='val_pixel_iou', mode='max',
+                      patience=14 if args.adaptive_training else 8,
+                      restore_best_weights=True, start_from_epoch=5)
+    ]
+    if args.adaptive_training:
+        callbacks.append(ReduceLROnPlateau(monitor='val_pixel_iou', mode='max',
+                                          factor=0.5, patience=4, min_lr=1e-5))
 
     # Ajustar o modelo com augmentação favorecendo a classe minoritária
-    train_gen = paired_batches(X_train, Y_train, batch_size=args.batch_size, seed=args.seed)
-    history = model.fit(train_gen,
+    train_gen = paired_batches(X_train, Y_train, batch_size=args.batch_size, seed=args.seed,
+                               photometric=args.photometric_augmentation)
+    model.fit(train_gen,
                         validation_data=(X_val, Y_val),
                         steps_per_epoch=max(1, (len(X_train) + args.batch_size - 1) // args.batch_size),
                         epochs=args.epochs,
-                        callbacks=[early_stop], shuffle=False, verbose=2)
+                        callbacks=callbacks, shuffle=False, verbose=2)
 
     # Avaliação e cálculo da Balanced Accuracy e Confusion Matrix
     best_score = -1.0
@@ -155,9 +170,13 @@ def main():
     print("Balanced Accuracy on validation set:", balanced_acc_val)
 
     # Matriz de Confusão
-    conf_matrix = confusion_matrix(Y_val.flatten(), Y_val_pred.flatten())
+    conf_matrix = confusion_matrix(Y_val.ravel(), Y_val_pred.ravel(), labels=[0, 1])
     print("Confusion Matrix on validation set:")
     print(conf_matrix)
+    _, false_positive, false_negative, true_positive = conf_matrix.ravel()
+    union = true_positive + false_positive + false_negative
+    if union:
+        print("Crater-pixel IoU on validation set:", true_positive / union)
 
     # Previsão no conjunto de teste
     Y_test_pred = (predict_scores(model, X_test, use_flips=use_flips) >= threshold).astype(int)

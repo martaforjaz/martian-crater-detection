@@ -27,5 +27,33 @@
     "reflection_average_threshold": 0.309188,
     "reflection_average_validation_balanced_accuracy": 0.7963664933970553,
     "all_square_symmetries_validation_balanced_accuracy": 0.794951
+  },
+  "adaptive_training_comparison": {
+    "selection_metric": "balanced accuracy on the reused course validation split",
+    "previous_reference": {
+      "balanced_accuracy": 0.7963664933970553,
+      "crater_pixel_iou": 0.5543493096750486
+    },
+    "candidates": {
+      "adaptive_width_16": {
+        "width": 16,
+        "photometric_augmentation": false,
+        "balanced_accuracy": 0.8047753427986821,
+        "crater_pixel_iou": 0.566420664206642
+      },
+      "adaptive_width_24": {
+        "width": 24,
+        "photometric_augmentation": false,
+        "balanced_accuracy": 0.8021175583307393,
+        "crater_pixel_iou": 0.5631994629802498
+      },
+      "adaptive_width_16_photometric": {
+        "width": 16,
+        "photometric_augmentation": true,
+        "balanced_accuracy": 0.804063514707535,
+        "crater_pixel_iou": 0.5637181100088684
+      }
+    },
+    "selected": "adaptive_width_16"
   }
 }

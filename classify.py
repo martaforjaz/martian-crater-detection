@@ -75,7 +75,7 @@ def main():
     early_stopping = EarlyStopping(monitor='val_loss', patience=3, restore_best_weights=True)
 
     # Train the CNN model without using data augmentation
-    model.fit(X_train_res, y_train_res_cat, validation_data=(X_val, y_val_cat), 
+    model.fit(X_train_res, y_train_res_cat, validation_data=(X_val, y_val_cat),
               epochs=args.epochs, batch_size=args.batch_size, callbacks=[early_stopping], class_weight=class_weights_dict)
 
     # Make predictions on the validation set

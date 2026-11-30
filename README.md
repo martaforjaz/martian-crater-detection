@@ -1,6 +1,6 @@
 # Martian Crater Detection and Segmentation
 
-I built this project with João Leitão for Machine Learning at Instituto Superior Técnico. Our goal was to detect impact craters in 48 × 48 terrain patches and segment their extent. My revised runs reached **0.836 validation macro-F1** for the CNN and **0.780 validation balanced accuracy** for the U-Net.
+I built this project with João Leitão for Machine Learning at Instituto Superior Técnico. Our goal was to detect impact craters in 48 × 48 terrain patches and segment their extent. My revised runs reached **0.836 validation macro-F1** for the CNN and **0.786 validation balanced accuracy** for the U-Net.
 
 ## Project
 
@@ -25,8 +25,10 @@ I use a stratified split for classification and synchronized image/mask flips fo
 
 ```sh
 python classify.py --data path/to/course-arrays --epochs 20 --batch-size 32
-python segment.py --data path/to/course-arrays --epochs 35 --batch-size 16 --width 16
+python segment.py --data path/to/course-arrays --epochs 35 --batch-size 16 --width 16 --compare-flips
 ```
+
+I also compared plain inference with averaging the predictions for the original image and its horizontal and vertical flips. At width 16, averaging improved validation balanced accuracy from **0.7798 to 0.7858**. Width 24 gave **0.7858** after rounding, so I retained the smaller model in the reproduction command. The test masks are unlabeled. These scores describe performance on the validation split used for selection.
 
 ## Reported results
 
@@ -42,6 +44,6 @@ The figure summarizes the original reported scores.
 
 ![Visual example and verification metrics](figures/example-and-metrics.svg)
 
-Panel A uses a generated sample and its ground-truth outline. Panel B uses the recovered coursework data. [Vector PDF](figures/example-and-metrics.pdf). Figures follow [figures4papers](https://github.com/ChenLiu-1996/figures4papers) conventions.
+Panel A uses a generated sample and its ground-truth outline. Panel B compares plain and flip-averaged U-Net inference on the course validation split. [Vector PDF](figures/example-and-metrics.pdf). Figures follow [figures4papers](https://github.com/ChenLiu-1996/figures4papers) conventions.
 
 [Generated demo arrays](figures/synthetic-example.npz) contain the inputs and masks used by the standalone demo.

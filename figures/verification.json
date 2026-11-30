@@ -1,7 +1,9 @@
 {
-  "cnn_validation_macro_f1": 0.7878479983743141,
-  "unet_validation_balanced_accuracy": 0.7776991349350642,
-  "cnn_epochs": 3,
-  "unet_epochs": 20,
-  "unet_width": 16
+  "cnn_validation_macro_f1": 0.8356342159452821,
+  "unet_validation_balanced_accuracy": 0.7798116134111255,
+  "cnn_epoch_budget": 20,
+  "unet_epoch_budget": 35,
+  "unet_width": 16,
+  "previous_cnn": 0.7878479983743141,
+  "previous_unet": 0.7776991349350642
 }

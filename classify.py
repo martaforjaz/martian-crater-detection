@@ -7,6 +7,7 @@ from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense, Dropout
 from tensorflow.keras.utils import to_categorical
 from tensorflow.keras.callbacks import EarlyStopping
+from tensorflow.keras.metrics import F1Score
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import f1_score
 from sklearn.utils.class_weight import compute_class_weight
@@ -69,14 +70,16 @@ def main():
     model.add(Dense(2, activation='softmax'))  # Binary classification output
 
     # Compile the model
-    model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+    model.compile(optimizer='adam', loss='categorical_crossentropy',
+                  metrics=['accuracy', F1Score(average='macro', name='macro_f1')])
 
     # Early Stopping callback (stop if no improvement in validation loss for 3 consecutive epochs)
-    early_stopping = EarlyStopping(monitor='val_loss', patience=3, restore_best_weights=True)
+    early_stopping = EarlyStopping(monitor='val_macro_f1', mode='max', patience=5, restore_best_weights=True)
 
     # Train the CNN model without using data augmentation
     model.fit(X_train_res, y_train_res_cat, validation_data=(X_val, y_val_cat),
-              epochs=args.epochs, batch_size=args.batch_size, callbacks=[early_stopping], class_weight=class_weights_dict)
+              epochs=args.epochs, batch_size=args.batch_size, callbacks=[early_stopping],
+              class_weight=class_weights_dict, verbose=2)
 
     # Make predictions on the validation set
     y_pred_cnn = model.predict(X_val)

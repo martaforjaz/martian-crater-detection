@@ -7,6 +7,7 @@ import numpy as np
 from tensorflow.keras.layers import Input, Conv2D, MaxPooling2D, Conv2DTranspose, Concatenate, Dropout, BatchNormalization
 from tensorflow.keras.models import Model
 from tensorflow.keras.callbacks import EarlyStopping
+from tensorflow.keras.metrics import BinaryIoU
 from sklearn.metrics import balanced_accuracy_score, confusion_matrix
 from sklearn.model_selection import train_test_split
 
@@ -104,10 +105,12 @@ def main():
 
     # Compilar o modelo
     model = unet_model(width=args.width)
-    model.compile(optimizer='adam', loss=binary_crossentropy_dice, metrics=['accuracy'])
+    model.compile(optimizer='adam', loss=binary_crossentropy_dice,
+                  metrics=[BinaryIoU(target_class_ids=[0, 1], threshold=0.5, name='pixel_iou')])
 
     # Early Stopping
-    early_stop = EarlyStopping(monitor='val_loss', patience=5, restore_best_weights=True, start_from_epoch=5)
+    early_stop = EarlyStopping(monitor='val_pixel_iou', mode='max', patience=8,
+                               restore_best_weights=True, start_from_epoch=5)
 
     # Ajustar o modelo com augmentação favorecendo a classe minoritária
     train_gen = paired_batches(X_train, Y_train, batch_size=args.batch_size, seed=args.seed)

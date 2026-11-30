@@ -1,6 +1,6 @@
 # Martian Crater Detection and Segmentation
 
-I built this project with João Leitão for Machine Learning at Instituto Superior Técnico. Our goal was to detect impact craters in 48 × 48 terrain patches and segment their extent. In my verification runs on the recovered course data, the CNN reached **0.788 validation macro-F1** and the U-Net reached **0.778 validation balanced accuracy**.
+I built this project with João Leitão for Machine Learning at Instituto Superior Técnico. Our goal was to detect impact craters in 48 × 48 terrain patches and segment their extent. My revised runs reached **0.836 validation macro-F1** for the CNN and **0.780 validation balanced accuracy** for the U-Net.
 
 ## Project
 
@@ -21,7 +21,12 @@ For the original course data, provide `Xtrain1.npy`, `Ytrain1.npy`, `Xtest1.npy`
 
 ## Portfolio revision
 
-The classifier uses a reproducible stratified split and float32 inputs. The segmenter uses synchronized image/mask flips, weighted sampling across all examples, and a binary cross-entropy plus Dice objective. The base width is configurable. A 16-channel base uses one quarter of the original channel width. Verification on the recovered course arrays gave **0.788 validation macro-F1** in a three-epoch classifier run and **0.778 validation balanced accuracy** in a 20-epoch U-Net run at width 16. The coursework figures below describe the original reported configurations.
+I use a stratified split for classification and synchronized image/mask flips for segmentation. I select weights by validation macro-F1 for the classifier and mean pixel IoU for the U-Net. With a 20-epoch budget for classification and a 35-epoch budget at width 16 for segmentation, the validation metrics improved from **0.788 to 0.836** and **0.778 to 0.780**, respectively. The coursework figures below describe the original reported configurations.
+
+```sh
+python classify.py --data path/to/course-arrays --epochs 20 --batch-size 32
+python segment.py --data path/to/course-arrays --epochs 35 --batch-size 16 --width 16
+```
 
 ## Reported results
 

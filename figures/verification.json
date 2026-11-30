@@ -1,0 +1,7 @@
+{
+  "cnn_validation_macro_f1": 0.7878479983743141,
+  "unet_validation_balanced_accuracy": 0.7776991349350642,
+  "cnn_epochs": 3,
+  "unet_epochs": 20,
+  "unet_width": 16
+}

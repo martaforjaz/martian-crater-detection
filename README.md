@@ -8,10 +8,27 @@ Compared traditional classifiers and a CNN on 48 × 48 image patches, then evalu
 
 ## Reproduce
 
-Install the Python dependencies with `python -m pip install -r requirements.txt`. The scripts preserve the submitted training approaches. They require the original course-provided image arrays. See the data-loading calls in each script for filenames and the expected working directory. The original evaluation has not been rerun.
+Run a standalone demonstration with generated crater-like images:
+
+```sh
+python -m pip install -r requirements.txt
+python demo_data.py
+python classify.py --data data/demo --epochs 1
+python segment.py --data data/demo --epochs 1 --width 16
+```
+
+For the original course data, provide `Xtrain1.npy`, `Ytrain1.npy`, `Xtest1.npy` for classification and `Xtrain2_b.npy`, `Ytrain2_b.npy`, `Xtest2_b.npy` for segmentation. Pass the directory using `--data`. The course arrays are distributed separately.
+
+## Portfolio revision
+
+The classifier uses a reproducible stratified split and float32 inputs. The segmenter uses synchronized image/mask flips, weighted sampling across all examples, and a binary cross-entropy plus Dice objective. The base width is configurable. A 16-channel base uses one quarter of the original channel width. Verification on the recovered course arrays gave **0.788 validation macro-F1** in a three-epoch classifier run and **0.778 validation balanced accuracy** in a 20-epoch U-Net run at width 16. The coursework figures below describe the original reported configurations.
 
 ## Reported results
 
 ![Coursework metrics](figures/course-results.png)
 
 The figure summarizes the original reported scores.
+
+![Verified validation metrics](figures/verification.svg)
+
+[Vector figure](figures/verification.pdf) · [Measurements](figures/verification.json)

@@ -1,8 +1,3 @@
 numpy
-scipy
 scikit-learn
-matplotlib
-torch
-torchvision
-tensorflow
-keras
+tensorflow>=2.16,<3

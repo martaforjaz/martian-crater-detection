@@ -22,5 +22,10 @@
     ],
     "selected_threshold": 0.35,
     "flip_average": true
+  },
+  "roc_calibration": {
+    "reflection_average_threshold": 0.309188,
+    "reflection_average_validation_balanced_accuracy": 0.7963664933970553,
+    "all_square_symmetries_validation_balanced_accuracy": 0.794951
   }
 }

@@ -8,7 +8,7 @@ from tensorflow.keras.layers import Input, Conv2D, MaxPooling2D, Conv2DTranspose
 from tensorflow.keras.models import Model
 from tensorflow.keras.callbacks import EarlyStopping
 from tensorflow.keras.metrics import BinaryIoU
-from sklearn.metrics import balanced_accuracy_score, confusion_matrix
+from sklearn.metrics import balanced_accuracy_score, confusion_matrix, roc_curve
 from sklearn.model_selection import train_test_split
 
 
@@ -135,17 +135,20 @@ def main():
                         callbacks=[early_stop], shuffle=False, verbose=2)
 
     # Avaliação e cálculo da Balanced Accuracy e Confusion Matrix
-    thresholds = (0.5, 0.35, 0.40, 0.45, 0.55, 0.60, 0.65) if args.calibrate_threshold else (0.5,)
     best_score = -1.0
     for flips in range(1 + args.compare_flips):
         scores = predict_scores(model, X_val, use_flips=bool(flips))
-        for candidate in thresholds:
-            masks = scores > candidate
+        candidates = [0.5]
+        if args.calibrate_threshold and np.unique(Y_val).size == 2:
+            fpr, tpr, thresholds = roc_curve(Y_val.ravel(), scores.ravel())
+            candidates.append(float(thresholds[np.argmax(tpr - fpr)]))
+        for candidate in candidates:
+            masks = scores >= candidate
             score = balanced_accuracy_score(Y_val.ravel(), masks.ravel())
-            print(f"Validation: flips={bool(flips)}, threshold={candidate:.2f}, balanced accuracy={score:.6f}")
+            print(f"Validation: flips={bool(flips)}, threshold={candidate:.6f}, balanced accuracy={score:.6f}")
             if score > best_score:
                 best_score, threshold, use_flips, Y_val_pred = score, candidate, bool(flips), masks
-    print(f"Selected inference: flips={use_flips}, threshold={threshold:.2f}")
+    print(f"Selected inference: flips={use_flips}, threshold={threshold:.6f}")
 
     # Balanced Accuracy
     balanced_acc_val = balanced_accuracy_score(Y_val.flatten(), Y_val_pred.flatten())
@@ -157,7 +160,7 @@ def main():
     print(conf_matrix)
 
     # Previsão no conjunto de teste
-    Y_test_pred = (predict_scores(model, X_test, use_flips=use_flips) > threshold).astype(int)
+    Y_test_pred = (predict_scores(model, X_test, use_flips=use_flips) >= threshold).astype(int)
 
     # Salvar o vetor de previsões em um arquivo .npy
     np.save(args.output / "segmentation_predictions.npy", Y_test_pred)

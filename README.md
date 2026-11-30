@@ -28,7 +28,7 @@ python classify.py --data path/to/course-arrays --epochs 20 --batch-size 32
 python segment.py --data path/to/course-arrays --epochs 35 --batch-size 16 --width 16 --compare-flips --calibrate-threshold
 ```
 
-I also compared plain inference with averaging the predictions for the original image and its horizontal and vertical flips. At width 16, averaging improved validation balanced accuracy from **0.7798 to 0.7858**. Width 24 gave **0.7858** after rounding, so I retained the smaller model in the reproduction command. In a subsequent training run, I tested seven thresholds. For the same checkpoint with flip averaging, choosing 0.35 instead of 0.50 raised validation balanced accuracy from **0.7892 to 0.7959**. The test masks are unlabeled. These scores describe performance on the validation split used for selection.
+I also compared plain inference with averaging the predictions for the original image and its horizontal and vertical flips. At width 16, averaging improved validation balanced accuracy from **0.7798 to 0.7858**. Width 24 gave **0.7858** after rounding, so I retained the smaller model in the reproduction command. In a subsequent training run, I tested seven thresholds. For the same checkpoint with flip averaging, choosing 0.35 instead of 0.50 raised validation balanced accuracy from **0.7892 to 0.7959**. I then searched the validation ROC curve for the threshold that maximized balanced accuracy. A threshold of **0.3092** with the same reflection average reached **0.7964**. Averaging eight square symmetries, including quarter-turn rotations, reached 0.7950 in a comparison run. The test masks are unlabeled. These scores describe performance on the validation split used for selection.
 
 ## Reported results
 

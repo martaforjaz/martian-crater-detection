@@ -32,3 +32,11 @@ The figure summarizes the original reported scores.
 ![Verified validation metrics](figures/verification.svg)
 
 [Vector figure](figures/verification.pdf) · [Measurements](figures/verification.json)
+
+## Example and metrics
+
+![Visual example and verification metrics](figures/example-and-metrics.svg)
+
+Panel A uses a generated sample and its ground-truth outline. Panel B uses the recovered coursework data. [Vector PDF](figures/example-and-metrics.pdf). Figures follow [figures4papers](https://github.com/ChenLiu-1996/figures4papers) conventions.
+
+[Generated demo arrays](figures/synthetic-example.npz) contain the inputs and masks used by the standalone demo.
